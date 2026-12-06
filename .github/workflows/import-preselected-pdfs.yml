@@ -1,0 +1,40 @@
+name: Import preselected PDFs
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-preselected-pdfs.yml'
+      - 'bibliography/references_*.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: karolin-preselected-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch preselected binaries
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: python import_preselected_pdfs.py
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: karolin-preselected-pdfs
+          path: karolin-literature.zip
+      - name: Commit PDF files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add literature/
+          git diff --cached --quiet && exit 0
+          git commit -m "Import preselected scientific PDFs with verified licences"
+          git pull --rebase
+          git push
