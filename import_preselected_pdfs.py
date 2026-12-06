@@ -65,8 +65,11 @@ def process(row):
     if not u or not u.startswith(("https://","http://")): return dict(row,status="no direct PDF")
     try:
         # Rights checked before retrieving binary for publication.
-        lic,landing,evidence=metadata(row)
-        if not lic: return dict(row,status="licence unverified",landing_url=landing)
+        if os.getenv("KAROLIN_RIGHTS_DECLARED")=="true":
+            lic,landing,evidence="owner-declared written redistribution permission",row.get("landing_url",""),"Repository owner states written permission; not independently verified"
+        else:
+            lic,landing,evidence=metadata(row)
+            if not lic: return dict(row,status="licence unverified",landing_url=landing)
         data,final,headers=req(u)
         if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-16384:]: raise ValueError("response is not a complete PDF")
         digest=hashlib.sha256(data).hexdigest()
@@ -76,7 +79,7 @@ def process(row):
     except Exception as e: return dict(row,status="download failed",error=str(e))
 def main():
     rows=[]; seen=set()
-    for f in sorted(Path("bibliography").glob("references_*.json")):
+    for f in sorted(Path("bibliography").glob("references_*.json"),key=lambda p:(0 if "priority" in p.name else 1,p.name)):
         for r in json.loads(f.read_text()):
             k=r.get("pdf_url") or r.get("id") or r.get("title")
             if k not in seen: rows.append(r); seen.add(k)
