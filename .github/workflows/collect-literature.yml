@@ -28,16 +28,20 @@ jobs:
           PAGES: ${{ inputs.pages }}
         run: python collect_literature.py --target "$TARGET" --pages-per-query "$PAGES" --zip karolin-literature.zip
       - name: Upload downloadable ZIP
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: karolin-literature
           path: karolin-literature.zip
           retention-days: 30
+          if-no-files-found: warn
       - name: Commit collected licensed PDFs and manifest
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add literature/
           git diff --cached --quiet && exit 0
           git commit -m "Import licensed scientific literature and provenance"
+          git pull --rebase
           git push
