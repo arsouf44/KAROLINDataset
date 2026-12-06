@@ -22,6 +22,7 @@ jobs:
           python-version: '3.12'
       - name: Fetch preselected binaries
         env:
+          KAROLIN_RIGHTS_DECLARED: 'true'
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python import_preselected_pdfs.py
       - name: Upload ZIP
